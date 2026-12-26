@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sổ nợ của Datto</title>
+<meta name="theme-color" content="#0b7a4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sổ nợ">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Cùng kiểu với trang Lương của Datto: một cột, tổng ở trên, ô ghi khoản ở giữa, lịch sử ở dưới. */
+:root{--bg:#f3f5f2;--surface:#fff;--ink:#14201a;--muted:#5d6b63;--line:#dfe5e0;--accent:#0b7a4f;--accent-ink:#fff;--warn:#b85f00;--bad:#c3342a;--track:#e4e9e5;
+--sang:#c07a0c;--khuya:#4a4eae;--chieu:#0b7a4f;--som:#2f6b9a;--mag:#b0346f;--teal:#0f7f86;--add-bg:#fbeee0;--pay-bg:#e1f3ea;
+--font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--font-num:"Space Grotesk","Inter",system-ui,sans-serif;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1612;--surface:#172019;--ink:#e8efea;--muted:#9aa8a0;--line:#263229;--accent:#3fc08a;--accent-ink:#07130d;--warn:#f0a04b;--bad:#ff7b70;--track:#263229;
+--sang:#e9b45e;--khuya:#9ea2f2;--chieu:#3fc08a;--som:#7fb4e6;--mag:#f08ab8;--teal:#5fd0d6;--add-bg:#3a2a17;--pay-bg:#15362a;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);overflow-x:clip;padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--font-num);font-size:22px;margin:0;letter-spacing:-.01em}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 10px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.muted{color:var(--muted)}.ok{color:var(--accent)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button.ghost,label.ghost{appearance:none;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;min-height:34px;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:500;z-index:20;max-width:90vw}
+</style></head><body>
+<main>
+  <div class="top"><h1>Sổ nợ của Datto</h1><span class="muted" id="who">Lưu trên máy này</span></div>
+
+  <style>
+  .big{font-size:38px;font-weight:700;line-height:1.1;margin:2px 0 4px}
+  .who{appearance:none;width:100%;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 4px}
+  .who:first-child{border-top:0}
+  .who[aria-pressed="true"]{background:var(--bg);border-radius:8px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+  .nm{font-weight:600;font-size:16px;display:flex;flex-direction:column}
+  .nm small{font-weight:400;font-size:12px;color:var(--muted)}
+  .amt{font-size:18px;font-weight:700;text-align:right}
+  .mb{grid-column:1/-1;height:6px;background:var(--track);border-radius:3px;overflow:hidden}
+  .mb i{display:block;height:100%;border-radius:3px}
+  .empty{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+  </style>
+  <section class="card">
+    <h2>Tổng tiền đang cho mượn</h2>
+    <div class="big num" id="tot">0円</div>
+    <div class="muted" id="totSub"></div>
+    <div id="ppl" style="margin-top:12px"></div>
+  </section>
+
+  <style>
+  .pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .chipb{appearance:none;display:inline-flex;align-items:center;gap:7px;border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
+  .chipb[aria-pressed="true"]{border-color:var(--ink)}
+  .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .kind{appearance:none;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 4px;font-weight:600;font-size:16px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .kind small{font-weight:500;font-size:12px;color:var(--muted)}
+  .kind[data-k="add"][aria-pressed="true"]{border-color:var(--warn);background:var(--add-bg)}
+  .kind[data-k="pay"][aria-pressed="true"]{border-color:var(--accent);background:var(--pay-bg)}
+  label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+  input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+  .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+  .preview{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:10px 12px;background:var(--bg);border-radius:8px;margin-bottom:10px}
+  .preview b{font-size:20px}
+  button.primary{width:100%;appearance:none;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:16px;padding:14px}
+  button.primary:disabled{opacity:.5}
+  </style>
+  <section class="card" id="logCard">
+    <h2>Ghi khoản mới</h2>
+    <div class="pick" id="pick" role="group" aria-label="Chọn người"></div>
+    <label class="f" id="newRow" hidden style="margin-bottom:12px">Tên người mới<input id="fNew" autocomplete="off" placeholder="vd Lan"></label>
+    <div class="kinds" role="group" aria-label="Loại khoản">
+      <button class="kind" data-k="add" aria-pressed="true">+ Thêm nợ<small>cho mượn thêm</small></button>
+      <button class="kind" data-k="pay" aria-pressed="false">− Giảm nợ<small>người đó trả lại</small></button>
+    </div>
+    <label class="f">Số tiền (円)<input id="fAmt" inputmode="numeric" autocomplete="off" placeholder="vd 10,000"></label>
+    <div class="quick" id="quick">
+      <button class="ghost" data-q="500">+500</button><button class="ghost" data-q="1000">+1,000</button><button class="ghost" data-q="5000">+5,000</button><button class="ghost" data-q="10000">+10,000</button><button class="ghost" data-q="0">Xóa số</button>
+    </div>
+    <div class="row">
+      <label class="f">Ngày<input id="fDate" type="date"></label>
+      <label class="f">Ghi chú<input id="fNote" autocomplete="off" placeholder="vd tiền ăn"></label>
+    </div>
+    <div class="preview"><span class="muted" id="pvName">Chọn người</span><b class="num" id="pvNew">—</b></div>
+    <button class="primary" id="save">Lưu khoản</button>
+    <button class="ghost" id="cancelEdit" hidden style="width:100%;margin-top:8px">Hủy sửa</button>
+  </section>
+
+  <style>
+  .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
+  .kv>div{background:var(--bg);border-radius:8px;padding:9px 11px}
+  .kv .l{font-size:12px;color:var(--muted)}.kv .v{font-size:18px;font-weight:600}
+  .item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+  .item:first-child{border-top:0}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px}
+  .tag.add{background:var(--add-bg);color:var(--warn)}.tag.pay{background:var(--pay-bg);color:var(--accent)}
+  .acts{display:flex;gap:6px;margin-top:6px}
+  .right{text-align:right;display:flex;flex-direction:column}
+  .right small{font-size:12px}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px;padding:8px 0}
+  </style>
+  <section class="card" id="det" hidden>
+    <h2 id="detTitle">Chi tiết</h2>
+    <div class="kv" id="detKv"></div>
+    <div id="hist" style="margin-top:8px"></div>
+    <details style="margin-top:8px">
+      <summary>Sửa người này</summary>
+      <div class="row" style="align-items:end">
+        <label class="f">Đổi tên<input id="rnName" autocomplete="off"></label>
+        <button class="ghost" id="rnSave" style="min-height:42px">Lưu tên</button>
+      </div>
+      <button class="ghost bad" id="pDel">Xóa người này và mọi khoản của họ</button>
+    </details>
+  </section>
+
+  <style>
+  .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .btns .ghost{min-height:44px;font-size:14px;font-weight:600}
+  .imp{margin-top:12px;padding:12px;border-radius:8px;background:var(--bg)}
+  .imp p{margin:0 0 10px}
+  .note{font-size:13px;color:var(--muted);margin:10px 0 0}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  </style>
+  <section class="card" id="dataCard">
+    <h2>Dữ liệu (file JSON)</h2>
+    <div id="dataStatus"></div>
+    <div class="btns">
+      <button class="ghost" id="exp">Xuất file JSON</button>
+      <label class="ghost" for="impFile">Nhập file JSON</label>
+      <button class="ghost" id="copy">Sao chép JSON</button>
+      <button class="ghost" id="share" hidden>Chia sẻ file</button>
+    </div>
+    <input type="file" id="impFile" accept=".json,application/json" class="sr">
+    <div class="imp" id="impBox" hidden>
+      <p id="impText"></p>
+      <div class="btns" style="margin-top:0">
+        <button class="ghost ok" id="impOk">Thay bằng file này</button>
+        <button class="ghost" id="impNo">Hủy</button>
+      </div>
+    </div>
+    <button class="ghost" id="undoImp" hidden style="width:100%;margin-top:8px">Hoàn tác lần nhập file</button>
+    <p class="note">Dữ liệu chỉ nằm trên điện thoại này, không có trên GitHub. Xuất file JSON sau khi ghi để sao lưu. Trên iPhone, hãy mở bằng Safari và chọn "Thêm vào MH chính" để dữ liệu không bị xóa khi lâu không mở.</p>
+  </section>
+  <p class="muted" style="font-size:13px;margin:0">Số tiền tính bằng 円. Khoản ghi "Sổ cũ" là các khoản nhập từ sổ trước, chưa có ngày.</p>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const PAL = ['--sang', '--khuya', '--chieu', '--som', '--mag', '--teal'];
+const LS = 'sono-datto-local-v1', LS_META = 'sono-datto-meta-v1', LS_PREV = 'sono-datto-before-import-v1';
+let people = {}, entries = {}, meta = { lastExport: '', dirty: 0 }, pending = null;
+const st = { pid: null, kind: 'add', editId: null, newMode: false };
+
+/* ---------- helpers ---------- */
+const yen = (n) => Math.round(n).toLocaleString('en-US') + '円';
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const stamp = () => { const d = new Date(), o = -d.getTimezoneOffset(); return today() + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + (o >= 0 ? '+' : '-') + pad(Math.floor(Math.abs(o) / 60)) + ':' + pad(Math.abs(o) % 60); };
+const dmy = (s) => { if (!s) return 'Sổ cũ'; const y = s.slice(0, 4); return s.slice(8, 10) + '/' + s.slice(5, 7) + (y === today().slice(0, 4) ? '' : '/' + y.slice(2)); };
+const amt = (s) => { const x = Math.round(+String(s || '').replace(/[^\d.]/g, '')); return x > 0 ? x : 0; };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const col = (p) => 'var(' + PAL[(p.order || 0) % PAL.length] + ')';
+const sign = (e) => e.kind === 'pay' ? -e.amount : e.amount;
+const key = (e) => (e.date || '0000-00-00') + '|' + String(e.seq || 0).padStart(15, '0');
+const ord = (a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2400); }
+function balText(b) { return b > 0 ? yen(b) : b < 0 ? 'Dư ' + yen(-b) : 'Đã trả hết'; }
+
+/* ---------- lưu trên máy ---------- */
+function load() {
+  try { const j = JSON.parse(localStorage.getItem(LS) || '{}'); people = j.people || {}; entries = j.entries || {}; } catch (e) {}
+  try { Object.assign(meta, JSON.parse(localStorage.getItem(LS_META) || '{}')); } catch (e) {}
+}
+function saveAll() {
+  try { localStorage.setItem(LS, JSON.stringify({ people, entries })); localStorage.setItem(LS_META, JSON.stringify(meta)); }
+  catch (e) { toast('Máy không cho lưu. Hãy xuất file JSON ngay.'); }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+function put(c, id, data) { (c === 'people' ? people : entries)[id] = Object.assign({}, data, { id }); meta.dirty++; saveAll(); }
+function del(c, id) { delete (c === 'people' ? people : entries)[id]; meta.dirty++; saveAll(); }
+
+/* ---------- file JSON ---------- */
+function toJSON() {
+  const ps = Object.values(people).sort((a, b) => (a.order || 0) - (b.order || 0)).map((p) => ({ id: p.id, name: p.name, order: p.order || 0 }));
+  const es = Object.values(entries).sort(ord).map((e) => {
+    const o = { id: e.id, pid: e.pid, kind: e.kind, amount: e.amount, date: e.date || '', note: e.note || '', seq: e.seq || 0 };
+    if (e.at) o.at = e.at;
+    return o;
+  });
+  const line = (x) => '    ' + JSON.stringify(x);
+  return '{\n  "app": "so-no-datto",\n  "version": 1,\n  "currency": "JPY",\n  "exportedAt": ' + JSON.stringify(stamp()) +
+    ',\n  "people": [\n' + ps.map(line).join(',\n') + '\n  ],\n  "entries": [\n' + es.map(line).join(',\n') + '\n  ]\n}\n';
+}
+function parseBook(text) {
+  let j;
+  try { j = JSON.parse(text); } catch (e) { throw new Error('File không phải JSON hợp lệ.'); }
+  if (!j || !Array.isArray(j.people) || !Array.isArray(j.entries)) throw new Error('File thiếu danh sách "people" hoặc "entries".');
+  const P = {}, E = {};
+  j.people.forEach((p, i) => {
+    if (!p || typeof p.name !== 'string' || !p.name.trim()) throw new Error('Người thứ ' + (i + 1) + ' không có tên.');
+    const id = String(p.id || newId());
+    P[id] = { id, name: p.name.trim(), order: Number.isFinite(+p.order) ? +p.order : i };
+  });
+  j.entries.forEach((e, i) => {
+    const n = 'Khoản thứ ' + (i + 1);
+    if (!e || !P[e.pid]) throw new Error(n + ' ghi người "' + (e && e.pid) + '" không có trong "people".');
+    if (e.kind !== 'add' && e.kind !== 'pay') throw new Error(n + ' có "kind" phải là "add" hoặc "pay".');
+    const a = Math.round(+e.amount);
+    if (!(a > 0)) throw new Error(n + ' có số tiền không hợp lệ.');
+    if (e.date && !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) throw new Error(n + ' có ngày phải viết dạng 2026-12-31.');
+    const id = String(e.id || 'f' + i + '-' + newId());
+    E[id] = { id, pid: e.pid, kind: e.kind, amount: a, date: e.date || '', note: String(e.note || ''), seq: Number.isFinite(+e.seq) && +e.seq ? +e.seq : i + 1 };
+    if (e.at) E[id].at = String(e.at);
+  });
+  return { people: P, entries: E };
+}
+function bookSummary(b) {
+  const bal = {};
+  Object.values(b.entries).forEach((e) => { bal[e.pid] = (bal[e.pid] || 0) + sign(e); });
+  const tot = Object.values(bal).reduce((s, v) => s + Math.max(0, v), 0);
+  return Object.keys(b.people).length + ' người, ' + Object.keys(b.entries).length + ' khoản, tổng còn nợ ' + yen(tot);
+}
+function download(text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'so-no-' + today() + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function markExported() { meta.lastExport = stamp(); meta.dirty = 0; saveAll(); render(); }
+
+/* ---------- tính ---------- */
+function model() {
+  const es = Object.values(entries);
+  const ps = Object.values(people).map((p) => {
+    const list = es.filter((e) => e.pid === p.id).sort(ord);
+    let add = 0, pay = 0;
+    list.forEach((e) => { if (e.kind === 'pay') pay += e.amount; else add += e.amount; });
+    return Object.assign({}, p, { list, add, pay, bal: add - pay });
+  });
+  ps.sort((a, b) => b.bal - a.bal || (a.order || 0) - (b.order || 0));
+  return ps;
+}
+
+/* ---------- vẽ ---------- */
+function render() {
+  const ps = model();
+  if (!ps.length) st.newMode = true;
+  if (!st.newMode && (!st.pid || !people[st.pid])) st.pid = ps.length ? ps[0].id : null;
+
+  const owe = ps.filter((p) => p.bal > 0), over = ps.filter((p) => p.bal < 0);
+  const tot = owe.reduce((s, p) => s + p.bal, 0), add = ps.reduce((s, p) => s + p.add, 0), pay = ps.reduce((s, p) => s + p.pay, 0);
+  $('tot').textContent = yen(tot);
+  $('totSub').textContent = owe.length + ' người đang nợ · đã trả ' + yen(pay) + ' trên ' + yen(add) + ' đã cho mượn' + (over.length ? ' · ' + over.length + ' người trả dư' : '');
+  const max = Math.max(1, ...ps.map((p) => Math.abs(p.bal)));
+  $('ppl').innerHTML = ps.length ? ps.map((p) =>
+    '<button class="who" data-p="' + esc(p.id) + '" aria-pressed="' + (p.id === st.pid && !st.newMode) + '">' +
+    '<span class="dot" style="background:' + col(p) + '"></span>' +
+    '<span class="nm">' + esc(p.name) + '<small>' + p.list.length + ' khoản · đã trả ' + yen(p.pay) + '</small></span>' +
+    '<span class="amt num' + (p.bal < 0 ? ' warn' : p.bal === 0 ? ' ok' : '') + '">' + balText(p.bal) + '</span>' +
+    '<span class="mb"><i style="width:' + (Math.max(0, p.bal) / max * 100) + '%;background:' + col(p) + '"></i></span></button>'
+  ).join('') : '<div class="empty"><span class="muted">Chưa có dữ liệu trên máy này. Nhập file JSON của sổ nợ, hoặc thêm người ở phần Ghi khoản mới.</span><label class="ghost" for="impFile" style="min-height:44px;font-weight:600">Nhập file JSON</label></div>';
+
+  $('pick').innerHTML = ps.map((p) =>
+    '<button class="chipb" data-p="' + esc(p.id) + '" aria-pressed="' + (p.id === st.pid && !st.newMode) + '"><span class="dot" style="background:' + col(p) + '"></span>' + esc(p.name) + '</button>'
+  ).join('') + '<button class="chipb" data-new="1" aria-pressed="' + st.newMode + '">+ Người mới</button>';
+  $('newRow').hidden = !st.newMode;
+  document.querySelectorAll('.kind').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === st.kind)));
+  $('save').textContent = st.editId ? 'Cập nhật khoản' : 'Lưu khoản';
+  $('cancelEdit').hidden = !st.editId;
+  preview(ps);
+  detail(ps);
+  dataStatus();
+}
+
+function preview(ps) {
+  ps = ps || model();
+  const a = amt($('fAmt').value);
+  const p = st.newMode ? null : ps.find((x) => x.id === st.pid);
+  const name = st.newMode ? ($('fNew').value.trim() || 'Người mới') : (p ? p.name : '');
+  let bal = p ? p.bal : 0;
+  const old = st.editId && entries[st.editId];
+  if (old && p && old.pid === p.id) bal -= sign(old);
+  const nb = bal + (st.kind === 'pay' ? -a : a);
+  $('pvName').textContent = name ? name + ': ' + yen(bal) + ' →' : 'Chọn người';
+  $('pvNew').textContent = a ? yen(nb) : '—';
+}
+
+function detail(ps) {
+  const p = st.newMode ? null : ps.find((x) => x.id === st.pid);
+  $('det').hidden = !p;
+  if (!p) return;
+  $('detTitle').textContent = 'Chi tiết · ' + p.name;
+  $('detKv').innerHTML =
+    '<div><div class="l">Còn nợ</div><div class="v num' + (p.bal < 0 ? ' warn' : '') + '">' + balText(p.bal) + '</div></div>' +
+    '<div><div class="l">Số khoản</div><div class="v num">' + p.list.length + '</div></div>' +
+    '<div><div class="l">Đã cho mượn</div><div class="v num">' + yen(p.add) + '</div></div>' +
+    '<div><div class="l">Đã trả</div><div class="v num ok">' + yen(p.pay) + '</div></div>';
+  let run = 0;
+  const rows = p.list.map((e) => { run += sign(e); return { e, run }; }).reverse();
+  $('hist').innerHTML = rows.length ? rows.map(({ e, run }) => {
+    const pay = e.kind === 'pay';
+    return '<div class="item"><div class="num muted">' + dmy(e.date) + '</div>' +
+      '<div><span class="tag ' + (pay ? 'pay' : 'add') + '">' + (pay ? '− Trả' : '+ Nợ thêm') + '</span> ' + (e.note ? '<span>' + esc(e.note) + '</span>' : '') +
+      '<div class="acts"><button class="ghost" data-edit="' + esc(e.id) + '">Sửa</button><button class="ghost" data-del="' + esc(e.id) + '">Xóa</button></div></div>' +
+      '<div class="right"><b class="num' + (pay ? ' ok' : '') + '">' + (pay ? '−' : '+') + yen(e.amount) + '</b><small class="muted num">còn ' + yen(run) + '</small></div></div>';
+  }).join('') : '<p class="muted" style="margin:0">Chưa có khoản nào.</p>';
+  if (document.activeElement !== $('rnName')) $('rnName').value = p.name;
+}
+
+function dataStatus() {
+  const n = Object.keys(entries).length;
+  const last = meta.lastExport ? 'Lần xuất file gần nhất: ' + dmy(meta.lastExport.slice(0, 10)) + ' ' + meta.lastExport.slice(11, 16) + '.' : 'Chưa xuất file lần nào.';
+  const d = meta.dirty > 0 ? ' <b class="warn">' + meta.dirty + ' thay đổi chưa xuất file.</b>' : (meta.lastExport ? ' <span class="ok">Đã sao lưu hết.</span>' : '');
+  $('dataStatus').innerHTML = '<span class="muted">' + Object.keys(people).length + ' người · ' + n + ' khoản trên máy này. ' + last + '</span>' + d;
+  let prev = null; try { prev = localStorage.getItem(LS_PREV); } catch (e) {}
+  $('undoImp').hidden = !prev;
+}
+
+/* ---------- form ---------- */
+function resetForm() {
+  st.editId = null;
+  $('fAmt').value = ''; $('fNote').value = ''; $('fNew').value = ''; $('fDate').value = today();
+}
+function loadEntry(e) {
+  st.editId = e.id; st.pid = e.pid; st.newMode = false; st.kind = e.kind === 'pay' ? 'pay' : 'add';
+  $('fAmt').value = e.amount.toLocaleString('en-US'); $('fDate').value = e.date || ''; $('fNote').value = e.note || '';
+  render(); $('logCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function choose(id) { st.pid = id; st.newMode = false; if (st.editId && entries[st.editId] && entries[st.editId].pid !== id) resetForm(); render(); }
+
+$('ppl').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-p]'); if (!b) return; choose(b.dataset.p); $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('pick').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.new) { st.newMode = true; if (st.editId) resetForm(); render(); $('fNew').focus(); }
+  else choose(b.dataset.p);
+});
+document.querySelectorAll('.kind').forEach((b) => b.addEventListener('click', () => { st.kind = b.dataset.k; render(); }));
+$('quick').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const q = +b.dataset.q;
+  $('fAmt').value = q ? (amt($('fAmt').value) + q).toLocaleString('en-US') : '';
+  preview();
+});
+['fAmt', 'fNew'].forEach((id) => $(id).addEventListener('input', () => preview()));
+$('cancelEdit').addEventListener('click', () => { resetForm(); render(); });
+
+$('save').addEventListener('click', () => {
+  const a = amt($('fAmt').value);
+  if (!a) { toast('Nhập số tiền'); $('fAmt').focus(); return; }
+  if (st.newMode && !$('fNew').value.trim()) { toast('Nhập tên người mới'); $('fNew').focus(); return; }
+  if (!st.newMode && !st.pid) { toast('Chọn người'); return; }
+  const old = st.editId ? entries[st.editId] : null;
+  let pid = st.pid;
+  if (st.newMode) {
+    pid = newId();
+    const order = Object.values(people).reduce((m, p) => Math.max(m, (p.order || 0) + 1), 0);
+    put('people', pid, { name: $('fNew').value.trim(), order });
+  }
+  const id = st.editId || newId();
+  const e = {
+    pid, kind: st.kind, amount: a,
+    date: $('fDate').value || (old ? old.date || '' : today()),
+    note: $('fNote').value.trim(),
+    seq: old ? old.seq || 0 : Date.now(),
+    at: old && old.at ? old.at : new Date().toISOString()
+  };
+  put('entries', id, e);
+  st.pid = pid; st.newMode = false;
+  resetForm(); render();
+  toast((e.kind === 'pay' ? 'Đã ghi trả ' : 'Đã ghi nợ thêm ') + yen(a));
+});
+
+$('hist').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.edit && entries[b.dataset.edit]) loadEntry(entries[b.dataset.edit]);
+  if (b.dataset.del) {
+    if (b.dataset.armed) { del('entries', b.dataset.del); if (st.editId === b.dataset.del) resetForm(); render(); toast('Đã xóa khoản'); }
+    else { b.dataset.armed = '1'; b.textContent = 'Xóa thật?'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Xóa'; }, 3000); }
+  }
+});
+
+$('rnSave').addEventListener('click', () => {
+  const p = people[st.pid], name = $('rnName').value.trim();
+  if (!p || !name) return;
+  put('people', p.id, { name, order: p.order || 0 }); render(); toast('Đã đổi tên');
+});
+$('pDel').addEventListener('click', () => {
+  const b = $('pDel'), p = people[st.pid]; if (!p) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Bấm lần nữa để xóa ' + p.name; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Xóa người này và mọi khoản của họ'; }, 3000); return; }
+  b.dataset.armed = '';
+  Object.values(entries).filter((x) => x.pid === p.id).forEach((e) => { delete entries[e.id]; });
+  del('people', p.id);
+  st.pid = null; resetForm(); render(); toast('Đã xóa ' + p.name);
+  b.textContent = 'Xóa người này và mọi khoản của họ';
+});
+
+/* ---------- nhập / xuất JSON ---------- */
+$('exp').addEventListener('click', () => { try { download(toJSON()); markExported(); toast('Đã xuất file JSON'); } catch (e) { toast('Không xuất được file. Thử Sao chép JSON.'); } });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(toJSON()); markExported(); toast('Đã sao chép JSON'); } catch (e) { toast('Máy không cho sao chép'); }
+});
+if (navigator.canShare && window.File) {
+  try { if (navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })) $('share').hidden = false; } catch (e) {}
+}
+$('share').addEventListener('click', async () => {
+  try {
+    const f = new File([toJSON()], 'so-no-' + today() + '.json', { type: 'application/json' });
+    await navigator.share({ files: [f], title: 'Sổ nợ của Datto' }); markExported(); toast('Đã chia sẻ file');
+  } catch (e) { if (e && e.name !== 'AbortError') toast('Không chia sẻ được'); }
+});
+$('impFile').addEventListener('change', async () => {
+  const f = $('impFile').files[0]; $('impFile').value = '';
+  if (!f) return;
+  try {
+    pending = parseBook(await f.text());
+    $('impText').textContent = 'File "' + f.name + '" có ' + bookSummary(pending) + '. Dữ liệu trên máy (' + bookSummary({ people, entries }) + ') sẽ được thay bằng file này.';
+    $('impBox').hidden = false; $('dataCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { pending = null; $('impBox').hidden = true; toast(e.message || 'Không đọc được file'); }
+});
+$('impNo').addEventListener('click', () => { pending = null; $('impBox').hidden = true; });
+$('impOk').addEventListener('click', () => {
+  if (!pending) return;
+  try {
+    if (Object.keys(people).length || Object.keys(entries).length) localStorage.setItem(LS_PREV, JSON.stringify({ people, entries }));
+    else localStorage.removeItem(LS_PREV);
+  } catch (e) {}
+  people = pending.people; entries = pending.entries; pending = null;
+  meta.dirty = 0; meta.lastExport = meta.lastExport || '';
+  st.pid = null; st.newMode = false; resetForm();
+  saveAll(); $('impBox').hidden = true; render(); toast('Đã nhập dữ liệu từ file');
+});
+$('undoImp').addEventListener('click', () => {
+  let prev = null; try { prev = JSON.parse(localStorage.getItem(LS_PREV) || 'null'); } catch (e) {}
+  if (!prev) return;
+  people = prev.people || {}; entries = prev.entries || {}; meta.dirty++;
+  try { localStorage.removeItem(LS_PREV); } catch (e) {}
+  st.pid = null; saveAll(); render(); toast('Đã trả lại dữ liệu trước khi nhập');
+});
+
+/* ---------- khởi động ---------- */
+load();
+$('fDate').value = today();
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body></html>

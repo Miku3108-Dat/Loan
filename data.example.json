@@ -1,0 +1,15 @@
+{
+  "app": "so-no-datto",
+  "version": 1,
+  "currency": "JPY",
+  "exportedAt": "2026-12-26T18:00:00+09:00",
+  "people": [
+    {"id": "a", "name": "Người A (ví dụ)", "order": 0},
+    {"id": "b", "name": "Người B (ví dụ)", "order": 1}
+  ],
+  "entries": [
+    {"id": "e1", "pid": "a", "kind": "add", "amount": 10000, "date": "2026-12-01", "note": "tiền ăn", "seq": 1},
+    {"id": "e2", "pid": "a", "kind": "pay", "amount": 4000, "date": "2026-12-10", "note": "", "seq": 2},
+    {"id": "e3", "pid": "b", "kind": "add", "amount": 2500, "date": "", "note": "", "seq": 3}
+  ]
+}
