@@ -1,5 +1,5 @@
-// Sổ nợ của Datto: lưu app để mở được khi không có mạng. Dữ liệu nợ nằm trong localStorage, không nằm ở đây.
-const CACHE = 'so-no-v1';
+// Death Note của Datto: lưu app để mở được khi không có mạng. Dữ liệu nợ nằm trong localStorage, không nằm ở đây.
+const CACHE = 'so-no-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {

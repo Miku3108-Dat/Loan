@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sổ nợ của Datto</title>
+<title>Death Note của Datto</title>
 <meta name="theme-color" content="#0b7a4f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sổ nợ">
+<meta name="apple-mobile-web-app-title" content="Death Note">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Cùng kiểu với trang Lương của Datto: một cột, tổng ở trên, ô ghi khoản ở giữa, lịch sử ở dưới. */
+/* Death Note của Datto. Cùng kiểu với trang Lương của Datto: một cột, tổng ở trên, ô ghi khoản ở giữa, lịch sử ở dưới. */
 :root{--bg:#f3f5f2;--surface:#fff;--ink:#14201a;--muted:#5d6b63;--line:#dfe5e0;--accent:#0b7a4f;--accent-ink:#fff;--warn:#b85f00;--bad:#c3342a;--track:#e4e9e5;
 --sang:#c07a0c;--khuya:#4a4eae;--chieu:#0b7a4f;--som:#2f6b9a;--mag:#b0346f;--teal:#0f7f86;--add-bg:#fbeee0;--pay-bg:#e1f3ea;
 --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--font-num:"Space Grotesk","Inter",system-ui,sans-serif;color-scheme:light;
@@ -36,7 +36,7 @@ button.ghost,label.ghost{appearance:none;background:none;border:1px solid var(--
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:500;z-index:20;max-width:90vw}
 </style></head><body>
 <main>
-  <div class="top"><h1>Sổ nợ của Datto</h1><span class="muted" id="who">Lưu trên máy này</span></div>
+  <div class="top"><h1>Death Note của Datto</h1><span class="muted" id="who">Lưu trên máy này</span></div>
 
   <style>
   .big{font-size:38px;font-weight:700;line-height:1.1;margin:2px 0 4px}
@@ -420,7 +420,7 @@ if (navigator.canShare && window.File) {
 $('share').addEventListener('click', async () => {
   try {
     const f = new File([toJSON()], 'so-no-' + today() + '.json', { type: 'application/json' });
-    await navigator.share({ files: [f], title: 'Sổ nợ của Datto' }); markExported(); toast('Đã chia sẻ file');
+    await navigator.share({ files: [f], title: 'Death Note của Datto' }); markExported(); toast('Đã chia sẻ file');
   } catch (e) { if (e && e.name !== 'AbortError') toast('Không chia sẻ được'); }
 });
 $('impFile').addEventListener('change', async () => {

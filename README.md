@@ -1,4 +1,4 @@
-# Sổ nợ của Datto
+# Death Note của Datto
 
 App nhỏ để theo dõi tiền cho mượn: **Thêm nợ**, **Giảm nợ**, tổng còn nợ của từng người và tổng số tiền đang cho mượn.
 
